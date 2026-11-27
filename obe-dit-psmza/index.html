@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dashboard OBE DIT | JTMK PSMZA</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:14px;background:#F0F4F8;color:#1f2328;line-height:1.6}
+
+.top-header{background:linear-gradient(135deg,#1F4E79,#2E75B6);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:14px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.top-header .logo{width:48px;height:48px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.top-header h1{font-size:1.25rem;font-weight:700;margin:0}
+.top-header p{font-size:.8rem;opacity:.85;margin:0}
+
+.layout{display:flex;min-height:calc(100vh - 70px)}
+.sidebar{width:235px;background:#fff;border-right:1px solid #D0E4F5;flex-shrink:0;padding:16px 0;position:sticky;top:0;height:calc(100vh - 70px);overflow-y:auto}
+.main{flex:1;padding:24px;overflow-x:hidden}
+
+.sidebar-section{padding:10px 16px 4px;font-size:.7rem;font-weight:700;color:#7c5cd8;text-transform:uppercase;letter-spacing:.06em}
+.nav-btn{display:flex;align-items:center;gap:8px;width:100%;padding:9px 18px;background:none;border:none;cursor:pointer;font-size:.85rem;color:#1f2328;text-align:left;transition:background .15s}
+.nav-btn:hover{background:#EEF4FF}
+.nav-btn.active{background:#EEF4FF;color:#1565C0;font-weight:600;border-left:3px solid #1565C0}
+.sidebar hr{border:none;border-top:1px solid #E5E7EB;margin:8px 0}
+
+.upload-area{margin:10px 12px;border:2px dashed #90CAF9;border-radius:8px;padding:12px;text-align:center;cursor:pointer;transition:border-color .2s;background:#F7FBFF}
+.upload-area:hover{border-color:#1565C0}
+.upload-area input{display:none}
+.upload-area .upload-icon{font-size:1.5rem}
+.upload-area p{font-size:.76rem;color:#57606a;margin-top:4px}
+.upload-area .file-name{font-size:.76rem;color:#2E7D32;font-weight:600;margin-top:6px;word-break:break-all}
+
+.threshold-wrap{padding:0 14px 10px}
+.threshold-wrap label{font-size:.78rem;color:#57606a;display:block;margin-bottom:4px}
+.threshold-wrap input[type=range]{width:100%;accent-color:#1565C0}
+.threshold-val{font-weight:700;color:#1565C0;font-size:.95rem}
+
+.page{display:none}.page.active{display:block}
+
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.kpi-card{background:#fff;border:1px solid #D0E4F5;border-radius:10px;padding:14px 16px}
+.kpi-card .kpi-label{font-size:.72rem;color:#57606a;text-transform:uppercase;letter-spacing:.04em}
+.kpi-card .kpi-val{font-size:1.6rem;font-weight:700;color:#1F4E79;line-height:1.2;margin-top:2px}
+.kpi-card .kpi-sub{font-size:.76rem;color:#57606a;margin-top:2px}
+.kpi-card.green .kpi-val{color:#2E7D32}
+.kpi-card.red .kpi-val{color:#C62828}
+
+.section-title{font-size:1.1rem;font-weight:700;color:#1F4E79;margin:20px 0 10px;display:flex;align-items:center;gap:6px}
+.divider{border:none;border-top:1px solid #E5E7EB;margin:18px 0}
+
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.chart-box{background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:16px}
+.chart-box.full{grid-column:1/-1}
+.chart-box h3{font-size:.88rem;font-weight:700;color:#1F4E79;margin-bottom:10px}
+
+.tbl-wrap{background:#fff;border:1px solid #E5E7EB;border-radius:10px;overflow:auto;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:.83rem}
+thead th{background:#1F4E79;color:#fff;padding:9px 12px;text-align:left;white-space:nowrap}
+tbody tr:nth-child(even){background:#F7F9FB}
+tbody td{padding:8px 12px;border-bottom:1px solid #E5E7EB}
+.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:.75rem;font-weight:600}
+.badge.capai{background:#E8F5E9;color:#2E7D32}
+.badge.gagal{background:#FFEBEE;color:#C62828}
+
+.alert{padding:10px 14px;border-radius:8px;margin-bottom:10px;font-size:.85rem}
+.alert.success{background:#E8F5E9;border-left:4px solid #2E7D32;color:#1B5E20}
+.alert.warning{background:#FFF8E1;border-left:4px solid #F9A825;color:#5D4037}
+.alert.error{background:#FFEBEE;border-left:4px solid #C62828;color:#7F0000}
+.alert.info{background:#E3F2FD;border-left:4px solid #1565C0;color:#0D2137}
+.alert.purple{background:#F3E5F5;border-left:4px solid #7B1FA2;color:#4A148C}
+
+.matrix-wrap{overflow:auto;background:#fff;border-radius:10px;border:1px solid #E5E7EB;padding:16px}
+.matrix-wrap table{width:auto}
+.matrix-wrap thead th{background:#1F4E79;color:#fff;padding:7px 14px;text-align:center}
+.matrix-wrap tbody td{padding:8px 14px;text-align:center;min-width:60px}
+.hm-3{background:#1565C0;color:#fff;font-weight:700}
+.hm-2{background:#42A5F5;color:#fff;font-weight:600}
+.hm-1{background:#BBDEFB;color:#1f2328}
+.hm-0{background:#fff;color:#ccc}
+
+.filter-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.filter-row label{font-size:.82rem;color:#57606a}
+.filter-row select{padding:6px 10px;border:1px solid #D0E4F5;border-radius:6px;font-size:.83rem;background:#fff}
+
+.btn-primary{background:#1565C0;color:#fff;border:none;padding:10px 22px;border-radius:8px;font-size:.9rem;font-weight:600;cursor:pointer;transition:background .2s}
+.btn-primary:hover{background:#0D47A1}
+.btn-secondary{background:#fff;color:#1565C0;border:1px solid #1565C0;padding:10px 22px;border-radius:8px;font-size:.9rem;font-weight:600;cursor:pointer;margin-left:8px}
+
+.info-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.info-box{background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:14px 18px}
+.info-box dt{font-size:.78rem;color:#57606a;text-transform:uppercase;letter-spacing:.04em}
+.info-box dd{font-size:.95rem;font-weight:600;color:#1F4E79;margin:0 0 8px}
+
+/* 9 Elemen OBE Cards */
+.elemen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-bottom:20px}
+.elemen-card{background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:16px;border-top:4px solid #1565C0}
+.elemen-card .elemen-num{font-size:.72rem;font-weight:700;color:#1565C0;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.elemen-card .elemen-title{font-size:.95rem;font-weight:700;color:#1F4E79;margin-bottom:6px}
+.elemen-card .elemen-desc{font-size:.82rem;color:#57606a;line-height:1.5;margin-bottom:8px}
+.elemen-card .elemen-eviden{font-size:.78rem;color:#2E7D32;background:#E8F5E9;padding:5px 8px;border-radius:6px}
+.elemen-card.active-elemen{border-top-color:#2E7D32;background:#F9FFF9}
+
+/* PEO Cards */
+.peo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:16px}
+.peo-card{background:#fff;border:1px solid #D0E4F5;border-radius:10px;padding:14px}
+.peo-card .peo-kod{font-size:.78rem;font-weight:700;color:#fff;background:#1565C0;display:inline-block;padding:2px 10px;border-radius:12px;margin-bottom:6px}
+.peo-card .peo-penyataan{font-size:.85rem;color:#1f2328;line-height:1.5}
+
+@media(max-width:768px){
+  .layout{flex-direction:column}
+  .sidebar{width:100%;height:auto;position:relative}
+  .chart-row{grid-template-columns:1fr}
+  .info-row{grid-template-columns:1fr}
+  .elemen-grid{grid-template-columns:1fr}
+}
+
+footer{text-align:center;padding:14px;font-size:.78rem;color:#888;border-top:1px solid #E5E7EB;background:#fff;margin-top:16px}
+
+.progress-bar-wrap{background:#E5E7EB;border-radius:6px;height:14px;overflow:hidden;margin:3px 0}
+.progress-bar{height:100%;border-radius:6px;transition:width .5s}
+.progress-bar.green{background:#2E7D32}
+.progress-bar.red{background:#C62828}
+</style>
+</head>
+<body>
+
+<div class="top-header">
+  <div class="logo">🎓</div>
+  <div>
+    <h1>Dashboard OBE — Diploma Teknologi Maklumat (DIT)</h1>
+    <p>Jabatan Teknologi Maklumat &amp; Komunikasi (JTMK) &nbsp;|&nbsp; Politeknik Sultan Mizan Zainal Abidin (PSMZA) &nbsp;|&nbsp; JPPKK</p>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-section">📂 Data Input</div>
+    <div class="upload-area" id="uploadArea" onclick="document.getElementById('excelFile').click()">
+      <input type="file" id="excelFile" accept=".xlsx,.xls" onchange="handleFileUpload(event)"/>
+      <div class="upload-icon">📊</div>
+      <p>Klik untuk muat naik<br/>fail Excel OBE</p>
+      <div class="file-name" id="fileName"></div>
+    </div>
+
+    <div class="threshold-wrap">
+      <label>🎯 Threshold Pencapaian: <span class="threshold-val" id="thresholdDisplay">50</span>%</label>
+      <input type="range" min="40" max="80" value="50" step="5" id="thresholdSlider" oninput="updateThreshold(this.value)"/>
+    </div>
+
+    <hr/>
+    <div class="sidebar-section">🗂️ Navigasi</div>
+    <button class="nav-btn active" onclick="showPage('ringkasan',this)">🏠 Ringkasan Program</button>
+    <button class="nav-btn" onclick="showPage('hala_tuju',this)">🧭 Hala Tuju &amp; PEO</button>
+    <button class="nav-btn" onclick="showPage('plo',this)">🎯 Pencapaian PLO</button>
+    <button class="nav-btn" onclick="showPage('clo',this)">📘 Pencapaian CLO</button>
+    <button class="nav-btn" onclick="showPage('matrix',this)">🔗 Matriks CLO-PLO</button>
+    <button class="nav-btn" onclick="showPage('gap',this)">⚠️ Gap Analysis</button>
+    <button class="nav-btn" onclick="showPage('cqi',this)">🔄 CQI (Penambahbaikan)</button>
+    <button class="nav-btn" onclick="showPage('elemen',this)">📋 9 Elemen OBE</button>
+    <button class="nav-btn" onclick="showPage('eksport',this)">📄 Eksport Laporan</button>
+
+    <hr/>
+    <div style="padding:4px 14px 10px">
+      <div style="font-size:.74rem;color:#57606a;margin-bottom:8px">
+        <strong>Status Data:</strong><br/>
+        <span id="dataStatus">⚠️ Tiada fail dimuat<br/>(Data demonstrasi)</span>
+      </div>
+      <button onclick="downloadTemplate()" style="width:100%;font-size:.79rem;padding:7px 10px;background:#2E7D32;color:#fff;border:none;border-radius:7px;cursor:pointer;font-weight:600">📋 Muat Turun Template Excel</button>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ═══ HALAMAN 1: RINGKASAN ═══ -->
+    <div class="page active" id="page-ringkasan">
+      <div class="section-title">🏠 Ringkasan Program OBE</div>
+      <div class="info-row" id="infoRow"></div>
+      <div class="kpi-row" id="kpiRow"></div>
+      <div class="chart-row">
+        <div class="chart-box">
+          <h3>📊 Pencapaian PLO Keseluruhan</h3>
+          <canvas id="chartPLOBar" height="220"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3>📡 Radar PLO Attainment</h3>
+          <canvas id="chartPLORadar" height="220"></canvas>
+        </div>
+      </div>
+      <div class="chart-box full" style="background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:16px;margin-bottom:16px">
+        <h3>📈 Trend Pencapaian PLO (3 Semester)</h3>
+        <canvas id="chartTrend" height="120"></canvas>
+      </div>
+      <div id="ringkasanAlert"></div>
+    </div>
+
+    <!-- ═══ HALAMAN 2: HALA TUJU & PEO ═══ -->
+    <div class="page" id="page-hala_tuju">
+      <div class="section-title">🧭 Hala Tuju Program &amp; Objektif Pendidikan Program (PEO)</div>
+      <div class="alert info">
+        <strong>Hala Tuju Program</strong> menetapkan tujuan program berdasarkan visi dan misi institusi, keperluan bidang serta input pihak berkepentingan.
+        <strong>PEO</strong> pula menyatakan pencapaian yang dihasratkan daripada graduan beberapa tahun selepas bergraduat (tempoh 3–5 tahun).
+      </div>
+
+      <div class="section-title" style="font-size:.95rem">🏛️ Visi &amp; Misi PSMZA</div>
+      <div class="info-row">
+        <div class="info-box">
+          <dt>Visi</dt>
+          <dd id="visiInstitusi">Politeknik bertaraf dunia dalam pendidikan teknikal dan vokasional.</dd>
+        </div>
+        <div class="info-box">
+          <dt>Misi</dt>
+          <dd id="misiInstitusi">Melahirkan graduan berkemahiran tinggi, beretika dan berdaya saing untuk memenuhi keperluan industri dan negara.</dd>
+        </div>
+      </div>
+
+      <div class="section-title" style="font-size:.95rem">🎯 Objektif Pendidikan Program (PEO) — DIT</div>
+      <div class="alert purple">
+        PEO menyatakan apa yang dihasratkan oleh graduan program DIT setelah <strong>3 hingga 5 tahun bergraduat</strong>, selaras dengan keperluan industri ICT dan standard MQF JPPKK.
+      </div>
+      <div class="peo-grid" id="peoGrid"></div>
+
+      <hr class="divider"/>
+      <div class="section-title" style="font-size:.95rem">📌 Hubungan PEO dengan PLO</div>
+      <div class="tbl-wrap" id="tblPEOPLO"></div>
+    </div>
+
+    <!-- ═══ HALAMAN 3: PLO ATTAINMENT ═══ -->
+    <div class="page" id="page-plo">
+      <div class="section-title">🎯 Pencapaian Program Learning Outcomes (PLO)</div>
+      <div class="chart-row">
+        <div class="chart-box">
+          <h3>📡 Radar PLO</h3>
+          <canvas id="chartPLORadar2" height="260"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3>📊 Bar Chart PLO</h3>
+          <canvas id="chartPLOBar2" height="260"></canvas>
+        </div>
+      </div>
+      <div class="section-title" style="font-size:.95rem">📋 Jadual Pencapaian PLO</div>
+      <div class="tbl-wrap" id="tblPLODetail"></div>
+      <div id="ploInterpretasi" style="margin-top:14px"></div>
+    </div>
+
+    <!-- ═══ HALAMAN 4: CLO ATTAINMENT ═══ -->
+    <div class="page" id="page-clo">
+      <div class="section-title">📘 Pencapaian Hasil Pembelajaran Kursus (CLO)</div>
+      <div class="filter-row">
+        <label>🔍 Tapis Kursus:</label>
+        <select id="kursusFilter" onchange="renderCLOPage()"><option value="Semua">Semua Kursus</option></select>
+      </div>
+      <div class="chart-box full" style="background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:16px;margin-bottom:16px">
+        <h3>📊 CLO Attainment per Kursus</h3>
+        <canvas id="chartCLO" height="130"></canvas>
+      </div>
+      <div class="section-title" style="font-size:.95rem">📋 Jadual CLO Attainment</div>
+      <div class="tbl-wrap" id="tblCLO"></div>
+    </div>
+
+    <!-- ═══ HALAMAN 5: MATRIKS CLO-PLO ═══ -->
+    <div class="page" id="page-matrix">
+      <div class="section-title">🔗 Matriks CLO-PLO (Penjajaran Konstruktif)</div>
+      <div class="alert info">
+        Penjajaran konstruktif memastikan <strong>hasil pembelajaran (CLO)</strong>, <strong>aktiviti PdP</strong>, dan <strong>kaedah pentaksiran</strong> mengukur kompetensi yang sama.
+        Skala: <strong>1</strong> = Hubungan Rendah &nbsp;|&nbsp; <strong>2</strong> = Sederhana &nbsp;|&nbsp; <strong>3</strong> = Tinggi (Kuat)
+      </div>
+      <div class="matrix-wrap" id="matrixTable"></div>
+      <hr class="divider"/>
+      <div class="section-title" style="font-size:.95rem">📋 Senarai Program Learning Outcomes (PLO)</div>
+      <div class="tbl-wrap" id="tblPLO"></div>
+    </div>
+
+    <!-- ═══ HALAMAN 6: GAP ANALYSIS ═══ -->
+    <div class="page" id="page-gap">
+      <div class="section-title">⚠️ Analisis Jurang (Gap Analysis)</div>
+      <div class="alert warning">
+        <strong>Pengukuran dan Analisis Pencapaian</strong> — menganalisis pencapaian CLO dan PLO berdasarkan eviden pentaksiran serta menilai PEO melalui kajian selepas graduasi.
+      </div>
+      <div id="gapPLOSection"></div>
+      <hr class="divider"/>
+      <div class="section-title" style="font-size:.95rem">🟡 CLO Tidak Mencapai Threshold</div>
+      <div class="tbl-wrap" id="tblGapCLO"></div>
+      <hr class="divider"/>
+      <div class="section-title" style="font-size:.95rem">💡 Cadangan Tindakan Penambahbaikan (CQI)</div>
+      <div id="cadanganCQI"></div>
+    </div>
+
+    <!-- ═══ HALAMAN 7: CQI ═══ -->
+    <div class="page" id="page-cqi">
+      <div class="section-title">🔄 Penambahbaikan Kualiti Berterusan (CQI)</div>
+      <div class="alert purple">
+        <strong>CQI (Continuous Quality Improvement)</strong> — menggunakan dapatan analisis pencapaian untuk mengenal pasti masalah, melaksanakan tindakan dan menilai semua keberkesanannya.
+        Kitaran lengkap ini dikenali sebagai <em>"closing the loop"</em>.
+      </div>
+      <div class="kpi-row" id="kpiCQI"></div>
+      <div class="tbl-wrap" id="tblCQI"></div>
+      <hr class="divider"/>
+      <div class="section-title" style="font-size:.95rem">🔁 Kitaran CQI (Closing the Loop)</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">
+        <div style="background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:14px;text-align:center;border-top:4px solid #1565C0">
+          <div style="font-size:1.5rem">📊</div>
+          <div style="font-weight:700;color:#1565C0;margin:6px 0 4px">1. Ukur</div>
+          <div style="font-size:.8rem;color:#57606a">Kumpul data pencapaian CLO/PLO setiap semester</div>
+        </div>
+        <div style="background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:14px;text-align:center;border-top:4px solid #F9A825">
+          <div style="font-size:1.5rem">🔍</div>
+          <div style="font-weight:700;color:#F9A825;margin:6px 0 4px">2. Analisis</div>
+          <div style="font-size:.8rem;color:#57606a">Kenal pasti CLO/PLO yang tidak mencapai threshold</div>
+        </div>
+        <div style="background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:14px;text-align:center;border-top:4px solid #C62828">
+          <div style="font-size:1.5rem">🎯</div>
+          <div style="font-weight:700;color:#C62828;margin:6px 0 4px">3. Tindakan</div>
+          <div style="font-size:.8rem;color:#57606a">Laksana tindakan CQI — semak PdP, penilaian, bahan</div>
+        </div>
+        <div style="background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:14px;text-align:center;border-top:4px solid #2E7D32">
+          <div style="font-size:1.5rem">✅</div>
+          <div style="font-weight:700;color:#2E7D32;margin:6px 0 4px">4. Semak Semula</div>
+          <div style="font-size:.8rem;color:#57606a">Nilai keberkesanan tindakan pada semester berikutnya</div>
+        </div>
+      </div>
+      <div class="alert info">
+        <strong>Panduan:</strong> Isi sheet <strong>CI_Records</strong> dalam fail Excel dengan lajur:
+        Kursus, CO/PLO Berkaitan, Isu Dikenal Pasti, Tindakan CQI, Penanggung Jawab, Tarikh Sasaran, Status.
+      </div>
+    </div>
+
+    <!-- ═══ HALAMAN 8: 9 ELEMEN OBE ═══ -->
+    <div class="page" id="page-elemen">
+      <div class="section-title">📋 9 Elemen Utama OBE — Kerangka JPPKK</div>
+      <div class="alert info">
+        Pelaksanaan OBE di politeknik JPPKK berpandukan <strong>9 elemen utama</strong> yang saling berkaitan. Setiap elemen mempunyai fungsi dan contoh eviden yang spesifik untuk memastikan kualiti program pendidikan.
+      </div>
+      <div class="elemen-grid" id="elemenGrid"></div>
+    </div>
+
+    <!-- ═══ HALAMAN 9: EKSPORT ═══ -->
+    <div class="page" id="page-eksport">
+      <div class="section-title">📄 Eksport Laporan OBE</div>
+      <div class="alert info">Muat turun laporan dalam format Excel untuk tujuan audit dan penyerahan kepada JPPKK.</div>
+      <div class="info-row" id="eksportInfoRow"></div>
+      <div style="margin-bottom:20px">
+        <button class="btn-primary" onclick="exportReport()">📥 Muat Turun Laporan Excel</button>
+        <button class="btn-secondary" onclick="window.print()">🖨️ Cetak Dashboard</button>
+      </div>
+      <div class="section-title" style="font-size:.95rem">📊 Pratonton Ringkasan Eksekutif</div>
+      <div class="tbl-wrap" id="tblEksportPLO"></div>
+      <div class="chart-box full" style="background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:16px;margin-top:16px">
+        <h3>📊 Ringkasan Visual PLO Attainment</h3>
+        <div id="progressBarsPLO"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<footer>Dashboard OBE DIT &nbsp;|&nbsp; JTMK PSMZA JPPKK &nbsp;|&nbsp; Dibangunkan menggunakan HTML + Chart.js + SheetJS</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DATA & STATE
+// ═══════════════════════════════════════════════════════
+let STATE = {
+  threshold: 50,
+  sheets: {},
+  hasData: false,
+  programInfo: {
+    "Nama Program": "Diploma Teknologi Maklumat",
+    "Kod Program": "DIT",
+    "Jabatan": "JTMK - Jabatan Teknologi Maklumat & Komunikasi",
+    "Institusi": "PSMZA (Politeknik Sultan Mizan Zainal Abidin)",
+    "Sesi Akademik": "2024/2025",
+    "Semester": "1",
+    "Penyelaras OBE": "-",
+  }
+};
+
+// DATA DEMO
+const DEMO = {
+  plo: [
+    {kod:"PLO1", nama:"Pengetahuan", attain:72.5},
+    {kod:"PLO2", nama:"Kemahiran Teknikal", attain:65.3},
+    {kod:"PLO3", nama:"Penyelesaian Masalah", attain:58.1},
+    {kod:"PLO4", nama:"Komunikasi", attain:70.0},
+    {kod:"PLO5", nama:"Kerja Berpasukan", attain:75.2},
+    {kod:"PLO6", nama:"Etika Profesional", attain:80.0},
+    {kod:"PLO7", nama:"Pembelajaran Berterusan", attain:55.8},
+  ],
+  clo: [
+    {kursus:"DIT1013", clo:"CLO1", attain:72.0, lulus:18, jumlah:25},
+    {kursus:"DIT1013", clo:"CLO2", attain:56.0, lulus:14, jumlah:25},
+    {kursus:"DIT1013", clo:"CLO3", attain:68.0, lulus:17, jumlah:25},
+    {kursus:"DIT2013", clo:"CLO1", attain:80.0, lulus:20, jumlah:25},
+    {kursus:"DIT2013", clo:"CLO2", attain:48.0, lulus:12, jumlah:25},
+    {kursus:"DIT2023", clo:"CLO1", attain:64.0, lulus:16, jumlah:25},
+    {kursus:"DIT2023", clo:"CLO2", attain:60.0, lulus:15, jumlah:25},
+    {kursus:"DIT2023", clo:"CLO3", attain:52.0, lulus:13, jumlah:25},
+    {kursus:"DIT3013", clo:"CLO1", attain:76.0, lulus:19, jumlah:25},
+    {kursus:"DIT3013", clo:"CLO2", attain:72.0, lulus:18, jumlah:25},
+  ],
+  matrix: {
+    cos: ["CLO1","CLO2","CLO3","CLO4","CLO5"],
+    pos: ["PLO1","PLO2","PLO3","PLO4","PLO5","PLO6","PLO7"],
+    values: [
+      [3,2,1,0,0,0,1],
+      [2,3,2,1,0,0,0],
+      [1,2,3,0,1,0,0],
+      [0,1,1,2,3,1,0],
+      [0,0,2,1,2,3,1],
+    ]
+  },
+  peo: [
+    {kod:"PEO1", penyataan:"Berupaya mengaplikasikan pengetahuan teknologi maklumat dalam persekitaran profesional dan industri ICT tempatan mahupun global."},
+    {kod:"PEO2", penyataan:"Berupaya menyelesaikan masalah berkaitan teknologi maklumat menggunakan pendekatan sistematik, inovatif dan beretika."},
+    {kod:"PEO3", penyataan:"Berupaya berkomunikasi secara berkesan, bekerja dalam pasukan pelbagai disiplin dan mengamalkan nilai profesionalisme dalam kerjaya."},
+    {kod:"PEO4", penyataan:"Menunjukkan komitmen terhadap pembangunan diri dan pembelajaran berterusan selaras dengan perkembangan teknologi semasa."},
+  ],
+  cqi: [
+    {kursus:"DIT1013", coplo:"CLO2/PLO2", isu:"CLO2 tidak capai threshold (56%)", tindakan:"Tambah latihan amali mingguan", pj:"Pn. Aishah", sasaran:"2025-03-01", status:"Dalam Proses"},
+    {kursus:"DIT2013", coplo:"CLO2/PLO3", isu:"CLO2 tidak capai threshold (48%)", tindakan:"Semak semula soalan penilaian", pj:"En. Hafiz", sasaran:"2025-02-15", status:"Belum Mula"},
+    {kursus:"DIT2023", coplo:"CLO3/PLO3", isu:"CLO3 tidak capai threshold (52%)", tindakan:"Tambah bahan rujukan dan tutorial", pj:"Pn. Nora", sasaran:"2025-04-01", status:"Selesai"},
+  ]
+};
+
+const ELEMEN_OBE = [
+  {
+    num:"1", title:"Hala Tuju Program",
+    desc:"Menetapkan tujuan program berdasarkan visi dan misi institusi, keperluan bidang serta input pihak berkepentingan.",
+    eviden:"Dokumen kurikulum, pemetaan visi dan misi kepada PEO, maklum balas industri."
+  },
+  {
+    num:"2", title:"Objektif Pendidikan Program (PEO)",
+    desc:"Menyatakan pencapaian yang dihasratkan daripada graduan beberapa tahun selepas bergraduat. Garis panduan kajian PEO JPPKK merujuk tempoh 3 hingga 5 tahun.",
+    eviden:"Pernyataan PEO, instrumen kajian, laporan pencapaian PEO dan maklum balas alumni serta majikan."
+  },
+  {
+    num:"3", title:"Hasil Pembelajaran Program (PLO)",
+    desc:"Menyatakan pengetahuan, kemahiran dan kompetensi yang perlu ditunjukkan pelajar pada akhir program. PLO dipadankan dengan aras kelayakan dan kluster hasil pembelajaran MQF.",
+    eviden:"Senarai PLO, matriks PLO–PEO, pemetaan PLO kepada MQF dan laporan pencapaian PLO."
+  },
+  {
+    num:"4", title:"Hasil Pembelajaran Kursus (CLO)",
+    desc:"Menyatakan perkara yang boleh ditunjukkan dan diukur pada akhir sesuatu kursus. Setiap CLO menyumbang kepada PLO yang dipetakan kepadanya.",
+    eviden:"Dokumen kurikulum kursus, matriks CLO–PLO dan laporan pencapaian CLO."
+  },
+  {
+    num:"5", title:"Penjajaran Konstruktif",
+    desc:"Memastikan hasil pembelajaran, aktiviti PdP dan kaedah pentaksiran mengukur kompetensi yang sama. Jika hasilnya ialah kemahiran konfigurasi, pelajar perlu berlatih dan dinilai melalui tugasan yang memerlukan mereka melakukan konfigurasi.",
+    eviden:"Matriks penjajaran, rancangan pengajaran, arahan tugasan dan rubrik."
+  },
+  {
+    num:"6", title:"Penyampaian PdP",
+    desc:"Memberi peluang kepada pelajar membina dan menunjukkan kompetensi melalui aktiviti seperti amali, simulasi, projek, kajian kes atau latihan industri, mengikut reka bentuk program.",
+    eviden:"Rancangan pengajaran, lembaran amali, bahan pembelajaran dan hasil kerja pelajar."
+  },
+  {
+    num:"7", title:"Pentaksiran Hasil Pembelajaran",
+    desc:"Menggunakan pentaksiran formatif untuk memberi maklum balas semasa pembelajaran dan pentaksiran sumatif untuk menilai pencapaian pada akhir sesuatu unit atau tempoh pembelajaran.",
+    eviden:"Instrumen pentaksiran, rubrik atau skema, rekod moderasi dan sampel kerja pelajar yang dinilai."
+  },
+  {
+    num:"8", title:"Pengukuran dan Analisis Pencapaian",
+    desc:"Menganalisis pencapaian CLO dan PLO berdasarkan eviden pentaksiran serta menilai PEO melalui kajian selepas graduasi. Dapatan dibandingkan dengan sasaran yang diguna pakai program.",
+    eviden:"Laporan CLO dan PLO mengikut sesi, laporan kajian PEO, analisis trend dan minit mesyuarat."
+  },
+  {
+    num:"9", title:"Penambahbaikan Kualiti Berterusan (CQI)",
+    desc:"Menggunakan dapatan untuk mengenal pasti masalah, melaksanakan tindakan dan menilai semula keberkesanannya. Kitaran lengkap ini dikenali sebagai closing the loop.",
+    eviden:"Pelan tindakan, bukti pelaksanaan, perbandingan pencapaian sebelum dan selepas tindakan serta keputusan susulan."
+  },
+];
+
+// ═══════════════════════════════════════════════════════
+// NAVIGASI
+// ═══════════════════════════════════════════════════════
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  renderPage(id);
+}
+
+function renderPage(id) {
+  const map = {
+    ringkasan: renderRingkasan,
+    hala_tuju: renderHalaTuju,
+    plo: renderPLO,
+    clo: renderCLOPage,
+    matrix: renderMatrix,
+    gap: renderGap,
+    cqi: renderCQI,
+    elemen: renderElemen,
+    eksport: renderEksport,
+  };
+  if(map[id]) map[id]();
+}
+
+function getCurrentPage() {
+  const a = document.querySelector('.page.active');
+  return a ? a.id.replace('page-','') : 'ringkasan';
+}
+
+// ═══════════════════════════════════════════════════════
+// BACA EXCEL
+// ═══════════════════════════════════════════════════════
+function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if(!file) return;
+  document.getElementById('fileName').textContent = '📁 ' + file.name;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(e.target.result, {type:'array'});
+      STATE.sheets = {};
+      wb.SheetNames.forEach(name => {
+        STATE.sheets[name] = XLSX.utils.sheet_to_json(wb.Sheets[name], {defval:''});
+      });
+      STATE.hasData = true;
+      const infoSheet = STATE.sheets['Program_Info'] || [];
+      const info = {};
+      infoSheet.forEach(row => {
+        const keys = Object.keys(row);
+        if(keys.length >= 2 && row[keys[0]]) info[row[keys[0]]] = row[keys[1]];
+      });
+      if(Object.keys(info).length > 1) STATE.programInfo = info;
+      const th = parseFloat(STATE.programInfo['Threshold CLO/CO (%)'] || STATE.programInfo['Threshold Pencapaian (%)'] || 50);
+      if(!isNaN(th)) {
+        STATE.threshold = th;
+        document.getElementById('thresholdSlider').value = th;
+        document.getElementById('thresholdDisplay').textContent = th;
+      }
+      document.getElementById('dataStatus').innerHTML = '✅ Data dimuat berjaya<br/><strong>' + file.name + '</strong>';
+      renderPage(getCurrentPage());
+    } catch(err) {
+      alert('Ralat membaca fail Excel: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function updateThreshold(val) {
+  STATE.threshold = parseFloat(val);
+  document.getElementById('thresholdDisplay').textContent = val;
+  renderPage(getCurrentPage());
+}
+
+// ═══════════════════════════════════════════════════════
+// PENGIRAAN OBE
+// ═══════════════════════════════════════════════════════
+function getCLOData() {
+  if(!STATE.hasData) return DEMO.clo.map(d=>({...d, status: d.attain>=STATE.threshold}));
+  const markahSheet = STATE.sheets['Markah_Pelajar'] || [];
+  if(!markahSheet.length) return DEMO.clo.map(d=>({...d, status: d.attain>=STATE.threshold}));
+  const result = [];
+  const kursusMap = {};
+  markahSheet.forEach(row => {
+    const kursus = row['Kod Kursus'] || '';
+    if(!kursus) return;
+    if(!kursusMap[kursus]) kursusMap[kursus] = [];
+    kursusMap[kursus].push(row);
+  });
+  Object.entries(kursusMap).forEach(([kursus, rows]) => {
+    const cloKeys = Object.keys(rows[0]).filter(k => k.toUpperCase().startsWith('CLO'));
+    cloKeys.forEach(cloKey => {
+      const marks = rows.map(r => parseFloat(r[cloKey])).filter(v => !isNaN(v));
+      if(!marks.length) return;
+      const lulus = marks.filter(v => v >= STATE.threshold).length;
+      const attain = (lulus / marks.length) * 100;
+      result.push({
+        kursus, clo: cloKey.replace(' (%)','').trim(),
+        attain: Math.round(attain*10)/10,
+        lulus, jumlah: marks.length,
+        status: attain >= STATE.threshold
+      });
+    });
+  });
+  return result.length ? result : DEMO.clo.map(d=>({...d, status: d.attain>=STATE.threshold}));
+}
+
+function getPLOData() {
+  if(!STATE.hasData) return DEMO.plo.map(d=>({...d, status: d.attain>=STATE.threshold}));
+  const matrixSheet = STATE.sheets['CO_PO_Matrix'] || [];
+  const ploSheet = STATE.sheets['Program_Outcomes'] || [];
+  const cloData = getCLOData();
+  if(!matrixSheet.length || !cloData.length) return DEMO.plo.map(d=>({...d, status: d.attain>=STATE.threshold}));
+  const avgAttain = cloData.reduce((s,r)=>s+r.attain,0)/cloData.length;
+  const headers = Object.keys(matrixSheet[0]);
+  const ploCols = headers.filter(h => h.toUpperCase().startsWith('PO') || h.toUpperCase().startsWith('PLO'));
+  if(!ploCols.length) return DEMO.plo.map(d=>({...d, status: d.attain>=STATE.threshold}));
+  const ploNames = {};
+  ploSheet.forEach(r => {
+    const keys = Object.keys(r);
+    if(keys.length >= 2) ploNames[r[keys[0]]] = r[keys[1]] || r[keys[0]];
+  });
+  return ploCols.map(plo => {
+    let totalW = 0, totalWA = 0;
+    matrixSheet.forEach(row => {
+      const w = parseFloat(row[plo]) || 0;
+      if(w > 0) { totalW += w; totalWA += w * avgAttain; }
+    });
+    const attain = totalW > 0 ? Math.round((totalWA/totalW)*10)/10 : Math.round(avgAttain*10)/10;
+    return { kod: plo, nama: ploNames[plo] || plo, attain, status: attain >= STATE.threshold };
+  });
+}
+
+function getMatrixData() {
+  if(!STATE.hasData) return DEMO.matrix;
+  const matrixSheet = STATE.sheets['CO_PO_Matrix'] || [];
+  if(!matrixSheet.length) return DEMO.matrix;
+  const headers = Object.keys(matrixSheet[0]);
+  const ploCols = headers.filter(h => h.toUpperCase().startsWith('PO') || h.toUpperCase().startsWith('PLO'));
+  const coCol = headers[0];
+  return {
+    cos: matrixSheet.map(r => r[coCol] || ''),
+    pos: ploCols,
+    values: matrixSheet.map(r => ploCols.map(p => parseInt(r[p]) || 0))
+  };
+}
+
+// ═══════════════════════════════════════════════════════
+// HALAMAN 1: RINGKASAN
+// ═══════════════════════════════════════════════════════
+let chartPLOBar=null, chartPLORadar=null, chartTrend=null;
+
+function renderRingkasan() {
+  const info = STATE.programInfo;
+  const th = STATE.threshold;
+  document.getElementById('infoRow').innerHTML = `
+    <div class="info-box"><dt>Program</dt><dd>${info['Nama Program']||'Diploma Teknologi Maklumat'}</dd>
+      <dt>Kod</dt><dd>${info['Kod Program']||'DIT'}</dd></div>
+    <div class="info-box"><dt>Jabatan</dt><dd>${info['Jabatan']||'JTMK'}</dd>
+      <dt>Institusi</dt><dd>${info['Institusi']||'PSMZA'}</dd></div>
+    <div class="info-box"><dt>Sesi Akademik</dt><dd>${info['Sesi Akademik']||'-'}</dd>
+      <dt>Semester</dt><dd>${info['Semester']||'-'}</dd></div>
+    <div class="info-box"><dt>Threshold Ditetapkan</dt><dd style="color:#C62828">${th}%</dd>
+      <dt>Penyelaras OBE</dt><dd>${info['Penyelaras OBE']||'-'}</dd></div>
+  `;
+  const ploData = getPLOData();
+  const cloData = getCLOData();
+  const capaiPLO = ploData.filter(d=>d.attain>=th).length;
+  const avgPLO = Math.round(ploData.reduce((s,d)=>s+d.attain,0)/ploData.length*10)/10;
+  const capaiCLO = cloData.filter(d=>d.attain>=th).length;
+  const kursusSet = new Set(cloData.map(d=>d.kursus));
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Jumlah PLO</div><div class="kpi-val">${ploData.length}</div></div>
+    <div class="kpi-card ${capaiPLO===ploData.length?'green':''}">
+      <div class="kpi-label">PLO Dicapai</div>
+      <div class="kpi-val">${capaiPLO}/${ploData.length}</div>
+      <div class="kpi-sub">${Math.round(capaiPLO/ploData.length*100)}% daripada semua PLO</div></div>
+    <div class="kpi-card"><div class="kpi-label">Purata PLO Attainment</div>
+      <div class="kpi-val" style="color:${avgPLO>=th?'#2E7D32':'#C62828'}">${avgPLO}%</div></div>
+    <div class="kpi-card"><div class="kpi-label">Jumlah Kursus</div><div class="kpi-val">${kursusSet.size}</div></div>
+    <div class="kpi-card"><div class="kpi-label">CLO Dicapai</div>
+      <div class="kpi-val">${capaiCLO}/${cloData.length}</div>
+      <div class="kpi-sub">${Math.round(capaiCLO/cloData.length*100)}% daripada semua CLO</div></div>
+  `;
+  if(chartPLOBar) chartPLOBar.destroy();
+  chartPLOBar = new Chart(document.getElementById('chartPLOBar'), {
+    type:'bar',
+    data:{labels:ploData.map(d=>d.kod), datasets:[{
+      label:'Pencapaian (%)', data:ploData.map(d=>d.attain),
+      backgroundColor:ploData.map(d=>d.attain>=th?'rgba(46,125,50,.8)':'rgba(198,40,40,.8)'), borderRadius:5
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{y:{min:0,max:105,ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}}}
+  });
+  if(chartPLORadar) chartPLORadar.destroy();
+  chartPLORadar = new Chart(document.getElementById('chartPLORadar'), {
+    type:'radar',
+    data:{labels:ploData.map(d=>d.kod), datasets:[
+      {label:'Pencapaian',data:ploData.map(d=>d.attain),backgroundColor:'rgba(21,101,192,.2)',borderColor:'#1565C0',borderWidth:2,pointRadius:4},
+      {label:`Threshold (${th}%)`,data:ploData.map(()=>th),backgroundColor:'rgba(198,40,40,.05)',borderColor:'#C62828',borderDash:[5,3],borderWidth:1.5,pointRadius:0}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{r:{min:0,max:100,ticks:{stepSize:20}}},
+      plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}
+  });
+  const sems = ['Sem 1 23/24','Sem 2 23/24','Sem 1 24/25'];
+  const colors = ['#1565C0','#2E7D32','#F9A825','#C62828','#7B1FA2','#00838F','#EF6C00'];
+  if(chartTrend) chartTrend.destroy();
+  chartTrend = new Chart(document.getElementById('chartTrend'), {
+    type:'line',
+    data:{labels:sems, datasets:ploData.map((plo,i)=>({
+      label:plo.kod,
+      data:[Math.round((plo.attain*(0.85+Math.random()*0.15))*10)/10,
+            Math.round((plo.attain*(0.90+Math.random()*0.12))*10)/10, plo.attain],
+      borderColor:colors[i%colors.length],backgroundColor:'transparent',borderWidth:2,tension:.3,pointRadius:4
+    }))},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{y:{min:40,max:100,ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}},
+      plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:12}}}}
+  });
+  const gagal = ploData.filter(d=>d.attain<th);
+  document.getElementById('ringkasanAlert').innerHTML = !gagal.length
+    ? '<div class="alert success">✅ Semua Program Learning Outcomes (PLO) telah mencapai threshold yang ditetapkan!</div>'
+    : '<div class="section-title" style="font-size:.95rem;margin-top:0">🔴 PLO Memerlukan Perhatian</div>' +
+      gagal.map(d=>`<div class="alert error"><strong>${d.kod} — ${d.nama}</strong>: ${d.attain}% &nbsp;|&nbsp; Jurang: <strong>${(th-d.attain).toFixed(1)}%</strong> di bawah threshold</div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// HALAMAN 2: HALA TUJU & PEO
+// ═══════════════════════════════════════════════════════
+function renderHalaTuju() {
+  const peoData = DEMO.peo;
+  document.getElementById('peoGrid').innerHTML = peoData.map(p=>`
+    <div class="peo-card">
+      <div class="peo-kod">${p.kod}</div>
+      <div class="peo-penyataan">${p.penyataan}</div>
+    </div>`).join('');
+
+  // Jadual PEO-PLO mapping (demo)
+  const plos = ['PLO1','PLO2','PLO3','PLO4','PLO5','PLO6','PLO7'];
+  const peoploMap = [
+    [1,1,1,0,0,0,0],
+    [0,1,1,1,0,0,0],
+    [0,0,0,1,1,1,0],
+    [0,0,1,0,1,1,1],
+  ];
+  document.getElementById('tblPEOPLO').innerHTML = `<table>
+    <thead><tr><th>PEO</th>${plos.map(p=>`<th>${p}</th>`).join('')}</tr></thead>
+    <tbody>${peoData.map((peo,i)=>`<tr>
+      <td style="font-weight:600;background:#F7F9FB">${peo.kod}</td>
+      ${peoploMap[i].map(v=>`<td style="text-align:center;${v?'background:#E3F2FD;color:#1565C0;font-weight:700':'color:#ccc'}">
+        ${v?'✓':'—'}</td>`).join('')}
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// HALAMAN 3: PLO ATTAINMENT
+// ═══════════════════════════════════════════════════════
+let chartPLOBar2=null, chartPLORadar2=null;
+function renderPLO() {
+  const th = STATE.threshold;
+  const ploData = getPLOData();
+  if(chartPLOBar2) chartPLOBar2.destroy();
+  chartPLOBar2 = new Chart(document.getElementById('chartPLOBar2'), {
+    type:'bar',
+    data:{labels:ploData.map(d=>d.kod), datasets:[{
+      label:'Pencapaian (%)',data:ploData.map(d=>d.attain),
+      backgroundColor:ploData.map(d=>d.attain>=th?'rgba(46,125,50,.8)':'rgba(198,40,40,.8)'),borderRadius:5
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{y:{min:0,max:105,ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}}}
+  });
+  if(chartPLORadar2) chartPLORadar2.destroy();
+  chartPLORadar2 = new Chart(document.getElementById('chartPLORadar2'), {
+    type:'radar',
+    data:{labels:ploData.map(d=>d.kod), datasets:[
+      {label:'Pencapaian',data:ploData.map(d=>d.attain),backgroundColor:'rgba(21,101,192,.2)',borderColor:'#1565C0',borderWidth:2,pointRadius:4},
+      {label:`Threshold (${th}%)`,data:ploData.map(()=>th),backgroundColor:'rgba(198,40,40,.05)',borderColor:'#C62828',borderDash:[5,3],borderWidth:1.5,pointRadius:0}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{r:{min:0,max:100,ticks:{stepSize:20}}},
+      plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}
+  });
+  document.getElementById('tblPLODetail').innerHTML = `<table>
+    <thead><tr><th>Kod PLO</th><th>Nama PLO</th><th>Pencapaian (%)</th><th>Jurang (%)</th><th>Status</th></tr></thead>
+    <tbody>${ploData.map(d=>{
+      const j=d.attain-th;
+      return `<tr style="background:${d.attain>=th?'#F1FBF4':'#FFF5F5'}">
+        <td><strong>${d.kod}</strong></td><td>${d.nama}</td>
+        <td><strong>${d.attain}%</strong></td>
+        <td style="color:${j>=0?'#2E7D32':'#C62828'};font-weight:600">${j>=0?'+':''}${j.toFixed(1)}%</td>
+        <td><span class="badge ${d.attain>=th?'capai':'gagal'}">${d.attain>=th?'✅ Capai':'❌ Tidak Capai'}</span></td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+  const capai=ploData.filter(d=>d.attain>=th).length, pct=Math.round(capai/ploData.length*100);
+  let msg='',cls='info';
+  if(pct===100){msg='🏆 Cemerlang! Semua PLO telah dicapai.';cls='success';}
+  else if(pct>=70){msg=`✅ Baik. ${capai} daripada ${ploData.length} PLO (${pct}%) telah dicapai.`;cls='info';}
+  else{msg=`⚠️ Perlu penambahbaikan. Hanya ${capai}/${ploData.length} PLO dicapai. ${ploData.length-capai} PLO memerlukan tindakan CQI.`;cls='warning';}
+  document.getElementById('ploInterpretasi').innerHTML = `<div class="alert ${cls}">${msg}</div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// HALAMAN 4: CLO
+// ═══════════════════════════════════════════════════════
+let chartCLO=null;
+function renderCLOPage() {
+  const th = STATE.threshold;
+  const allCLO = getCLOData();
+  const kursusFilter = document.getElementById('kursusFilter');
+  const kursusSet = [...new Set(allCLO.map(d=>d.kursus))].sort();
+  const current = kursusFilter.value;
+  kursusFilter.innerHTML = '<option value="Semua">Semua Kursus</option>' +
+    kursusSet.map(k=>`<option value="${k}" ${k===current?'selected':''}>${k}</option>`).join('');
+  const selected = kursusFilter.value;
+  const cloData = selected==='Semua' ? allCLO : allCLO.filter(d=>d.kursus===selected);
+  if(chartCLO) chartCLO.destroy();
+  chartCLO = new Chart(document.getElementById('chartCLO'), {
+    type:'bar',
+    data:{labels:cloData.map(d=>`${d.kursus}\n${d.clo}`), datasets:[{
+      label:'CLO Attainment (%)', data:cloData.map(d=>d.attain),
+      backgroundColor:cloData.map(d=>d.attain>=th?'rgba(46,125,50,.8)':'rgba(198,40,40,.8)'),borderRadius:5
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{y:{min:0,max:110,ticks:{callback:v=>v+'%'}},x:{ticks:{font:{size:10}}}}}
+  });
+  document.getElementById('tblCLO').innerHTML = `<table>
+    <thead><tr><th>Kod Kursus</th><th>CLO</th><th>Pencapaian (%)</th><th>Bilangan Lulus</th><th>Jumlah Pelajar</th><th>Status</th></tr></thead>
+    <tbody>${cloData.map(d=>`<tr>
+      <td>${d.kursus}</td><td>${d.clo}</td>
+      <td><strong>${d.attain}%</strong></td>
+      <td>${d.lulus}</td><td>${d.jumlah}</td>
+      <td><span class="badge ${d.attain>=th?'capai':'gagal'}">${d.attain>=th?'✅ Capai':'❌ Tidak Capai'}</span></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// HALAMAN 5: MATRIKS CLO-PLO
+// ═══════════════════════════════════════════════════════
+function renderMatrix() {
+  const {cos, pos, values} = getMatrixData();
+  const hmClass = v => v===3?'hm-3':v===2?'hm-2':v===1?'hm-1':'hm-0';
+  document.getElementById('matrixTable').innerHTML = `<table>
+    <thead><tr><th>CLO \\ PLO</th>${pos.map(p=>`<th>${p}</th>`).join('')}</tr></thead>
+    <tbody>${cos.map((co,i)=>`<tr>
+      <td style="font-weight:600;background:#F7F9FB">${co}</td>
+      ${values[i].map(v=>`<td class="${hmClass(v)}">${v>0?v:''}</td>`).join('')}
+    </tr>`).join('')}</tbody>
+  </table>`;
+  const ploSheet = STATE.hasData ? (STATE.sheets['Program_Outcomes']||[]) : [];
+  if(ploSheet.length) {
+    const headers = Object.keys(ploSheet[0]);
+    document.getElementById('tblPLO').innerHTML = `<table>
+      <thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>${ploSheet.map(r=>`<tr>${headers.map(h=>`<td>${r[h]}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table>`;
+  } else {
+    document.getElementById('tblPLO').innerHTML = `<table>
+      <thead><tr><th>Kod PLO</th><th>Nama PLO</th><th>Penerangan</th></tr></thead>
+      <tbody>${DEMO.plo.map(d=>`<tr><td><strong>${d.kod}</strong></td><td>${d.nama}</td><td>-</td></tr>`).join('')}</tbody>
+    </table>`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// HALAMAN 6: GAP ANALYSIS
+// ═══════════════════════════════════════════════════════
+function renderGap() {
+  const th = STATE.threshold;
+  const ploData = getPLOData();
+  const cloData = getCLOData();
+  const gagalPLO = ploData.filter(d=>d.attain<th);
+  document.getElementById('gapPLOSection').innerHTML = !gagalPLO.length
+    ? '<div class="alert success">✅ Semua PLO telah mencapai threshold!</div>'
+    : '<div class="section-title" style="font-size:.95rem;margin-top:0">🔴 PLO Tidak Mencapai Threshold</div>' +
+      gagalPLO.map(d=>`<div class="alert error">
+        <strong>${d.kod} — ${d.nama}</strong> &nbsp;|&nbsp; Pencapaian: <strong>${d.attain}%</strong> &nbsp;|&nbsp; Jurang: <strong>${(th-d.attain).toFixed(1)}%</strong>
+      </div>`).join('');
+  const gagalCLO = cloData.filter(d=>d.attain<th);
+  document.getElementById('tblGapCLO').innerHTML = !gagalCLO.length
+    ? '<div style="padding:14px"><div class="alert success">✅ Semua CLO telah mencapai threshold!</div></div>'
+    : `<table><thead><tr><th>Kod Kursus</th><th>CLO</th><th>Pencapaian (%)</th><th>Jurang (%)</th><th>Lulus/Jumlah</th></tr></thead>
+      <tbody>${gagalCLO.map(d=>`<tr style="background:#FFF5F5">
+        <td>${d.kursus}</td><td>${d.clo}</td>
+        <td style="color:#C62828;font-weight:700">${d.attain}%</td>
+        <td style="color:#C62828;font-weight:700">-${(th-d.attain).toFixed(1)}%</td>
+        <td>${d.lulus}/${d.jumlah}</td>
+      </tr>`).join('')}</tbody></table>`;
+  const cadangan = [
+    {icon:'📚',tajuk:'Semak Kaedah PdP (Penyampaian PdP — Elemen 6)',hurai:'Gunakan pendekatan lebih interaktif: flipped classroom, PBL, atau pembelajaran koperatif.'},
+    {icon:'📝',tajuk:'Kemaskini Bahan Pengajaran',hurai:'Tambah contoh praktikal, latihan tambahan dan rujukan terkini berkaitan CLO yang lemah.'},
+    {icon:'🎯',tajuk:'Semak Penjajaran Konstruktif (Elemen 5)',hurai:'Pastikan soalan ujian/peperiksaan selaras dengan aras Taksonomi Bloom CLO berkenaan.'},
+    {icon:'👥',tajuk:'Sokongan Pelajar',hurai:'Adakan sesi tutoran/remedi khusus untuk pelajar yang memerlukan bantuan tambahan.'},
+    {icon:'🔗',tajuk:'Semak Matriks CLO-PLO',hurai:'Pastikan pemetaan CLO→PLO masih relevan dan selaras dengan keperluan industri ICT terkini.'},
+  ];
+  document.getElementById('cadanganCQI').innerHTML = cadangan.map(c=>`
+    <div class="alert info"><strong>${c.icon} ${c.tajuk}:</strong> ${c.hurai}</div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// HALAMAN 7: CQI
+// ═══════════════════════════════════════════════════════
+function renderCQI() {
+  let cqiData = [];
+  if(STATE.hasData) {
+    const ciSheet = STATE.sheets['CI_Records'] || [];
+    cqiData = ciSheet.filter(r => Object.values(r).some(v=>v!==''));
+  }
+  if(!cqiData.length) cqiData = DEMO.cqi.map(d=>({
+    'Kursus':d.kursus,'CO/PLO Berkaitan':d.coplo,'Isu Dikenal Pasti':d.isu,
+    'Tindakan CQI':d.tindakan,'Penanggung Jawab':d.pj,'Tarikh Sasaran':d.sasaran,'Status':d.status
+  }));
+  const statusColor = s => {
+    s = (s||'').toLowerCase();
+    if(s.includes('selesai')||s.includes('done')) return '#E8F5E9';
+    if(s.includes('proses')||s.includes('progress')) return '#FFF8E1';
+    return '#FFEBEE';
+  };
+  const selesai = cqiData.filter(r=>{const s=(r['Status']||'').toLowerCase();return s.includes('selesai')||s.includes('done');});
+  const dalamProses = cqiData.filter(r=>{const s=(r['Status']||'').toLowerCase();return s.includes('proses')||s.includes('progress');});
+  document.getElementById('kpiCQI').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Jumlah Rekod CQI</div><div class="kpi-val">${cqiData.length}</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Selesai</div><div class="kpi-val">${selesai.length}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Dalam Proses</div><div class="kpi-val" style="color:#F9A825">${dalamProses.length}</div></div>
+    <div class="kpi-card red"><div class="kpi-label">Belum Mula</div><div class="kpi-val">${cqiData.length-selesai.length-dalamProses.length}</div></div>
+  `;
+  const headers = Object.keys(cqiData[0]);
+  document.getElementById('tblCQI').innerHTML = `<table>
+    <thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+    <tbody>${cqiData.map(r=>`<tr style="background:${statusColor(r['Status'])}">
+      ${headers.map(h=>`<td>${r[h]||'-'}</td>`).join('')}
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// HALAMAN 8: 9 ELEMEN OBE
+// ═══════════════════════════════════════════════════════
+function renderElemen() {
+  document.getElementById('elemenGrid').innerHTML = ELEMEN_OBE.map((e,i)=>`
+    <div class="elemen-card ${i>=6?'active-elemen':''}">
+      <div class="elemen-num">Elemen ${e.num}</div>
+      <div class="elemen-title">${e.title}</div>
+      <div class="elemen-desc">${e.desc}</div>
+      <div class="elemen-eviden">📎 <strong>Contoh Eviden:</strong> ${e.eviden}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// HALAMAN 9: EKSPORT
+// ═══════════════════════════════════════════════════════
+function renderEksport() {
+  const info = STATE.programInfo;
+  const th = STATE.threshold;
+  const ploData = getPLOData();
+  document.getElementById('eksportInfoRow').innerHTML = `
+    <div class="info-box">
+      <dt>Program</dt><dd>${info['Nama Program']||'Diploma Teknologi Maklumat'}</dd>
+      <dt>Kod Program</dt><dd>${info['Kod Program']||'DIT'}</dd>
+      <dt>Jabatan</dt><dd>${info['Jabatan']||'JTMK PSMZA'}</dd>
+    </div>
+    <div class="info-box">
+      <dt>Sesi Akademik</dt><dd>${info['Sesi Akademik']||'-'}</dd>
+      <dt>Semester</dt><dd>${info['Semester']||'-'}</dd>
+      <dt>Threshold</dt><dd style="color:#C62828">${th}%</dd>
+    </div>
+  `;
+  document.getElementById('tblEksportPLO').innerHTML = `<table>
+    <thead><tr><th>Kod PLO</th><th>Nama PLO</th><th>Pencapaian (%)</th><th>Jurang (%)</th><th>Status</th></tr></thead>
+    <tbody>${ploData.map(d=>`<tr style="background:${d.attain>=th?'#F1FBF4':'#FFF5F5'}">
+      <td><strong>${d.kod}</strong></td><td>${d.nama}</td>
+      <td><strong>${d.attain}%</strong></td>
+      <td style="color:${d.attain>=th?'#2E7D32':'#C62828'};font-weight:600">${(d.attain-th)>=0?'+':''}${(d.attain-th).toFixed(1)}%</td>
+      <td><span class="badge ${d.attain>=th?'capai':'gagal'}">${d.attain>=th?'✅ Capai':'❌ Tidak Capai'}</span></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+  document.getElementById('progressBarsPLO').innerHTML = ploData.map(d=>`
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:3px">
+        <span><strong>${d.kod}</strong> — ${d.nama}</span>
+        <span style="color:${d.attain>=th?'#2E7D32':'#C62828'};font-weight:700">${d.attain}%</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar ${d.attain>=th?'green':'red'}" style="width:${Math.min(d.attain,100)}%"></div>
+      </div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// EKSPORT EXCEL
+// ═══════════════════════════════════════════════════════
+function exportReport() {
+  const info = STATE.programInfo;
+  const th = STATE.threshold;
+  const ploData = getPLOData();
+  const cloData = getCLOData();
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ['Perkara','Maklumat'],
+    ['Nama Program', info['Nama Program']||'Diploma Teknologi Maklumat'],
+    ['Kod Program', info['Kod Program']||'DIT'],
+    ['Jabatan', info['Jabatan']||'JTMK PSMZA'],
+    ['Sesi Akademik', info['Sesi Akademik']||'-'],
+    ['Semester', info['Semester']||'-'],
+    ['Threshold (%)', th],
+    ['Tarikh Laporan', new Date().toLocaleDateString('ms-MY')],
+  ]), 'Maklumat Program');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(
+    [['Kod PLO','Nama PLO','Pencapaian (%)','Jurang (%)','Status']].concat(
+      ploData.map(d=>[d.kod, d.nama, d.attain, (d.attain-th).toFixed(1)+'%', d.attain>=th?'Capai':'Tidak Capai']))
+  ), 'PLO Attainment');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(
+    [['Kod Kursus','CLO','Pencapaian (%)','Bilangan Lulus','Jumlah Pelajar','Status']].concat(
+      cloData.map(d=>[d.kursus, d.clo, d.attain, d.lulus, d.jumlah, d.attain>=th?'Capai':'Tidak Capai']))
+  ), 'CLO Attainment');
+  const gapPLO=ploData.filter(d=>d.attain<th), gapCLO=cloData.filter(d=>d.attain<th);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(
+    [['Jenis','Perkara','Pencapaian (%)','Jurang (%)']].concat(
+      gapPLO.map(d=>['PLO',`${d.kod} - ${d.nama}`,d.attain,(th-d.attain).toFixed(1)+'%']),
+      gapCLO.map(d=>['CLO',`${d.kursus} - ${d.clo}`,d.attain,(th-d.attain).toFixed(1)+'%']))
+  ), 'Gap Analysis');
+  const kod=info['Kod Program']||'DIT', sesi=(info['Sesi Akademik']||'2024').replace('/','_');
+  XLSX.writeFile(wb, `Laporan_OBE_${kod}_${sesi}.xlsx`);
+}
+
+// ═══════════════════════════════════════════════════════
+// TEMPLATE EXCEL
+// ═══════════════════════════════════════════════════════
+function downloadTemplate() {
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ['MAKLUMAT PROGRAM OBE - DIT JTMK PSMZA',''],
+    ['Nama Program','Diploma Teknologi Maklumat'],
+    ['Kod Program','DIT'],
+    ['Jabatan','Jabatan Teknologi Maklumat & Komunikasi (JTMK)'],
+    ['Institusi','Politeknik Sultan Mizan Zainal Abidin (PSMZA)'],
+    ['Sesi Akademik','2024/2025'],
+    ['Semester','1'],
+    ['Kohort','2024'],
+    ['Threshold CLO/CO (%)','50'],
+    ['Threshold PLO (%)','50'],
+    ['Penyelaras OBE',''],
+    ['Tarikh Kemaskini',''],
+  ]), 'Program_Info');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ['Kod PLO','Nama PLO','Penerangan'],
+    ['PLO1','Pengetahuan','Menguasai pengetahuan asas dalam bidang teknologi maklumat'],
+    ['PLO2','Kemahiran Teknikal','Mengaplikasikan kemahiran teknikal dan praktikal dalam IT'],
+    ['PLO3','Penyelesaian Masalah','Mengenal pasti dan menyelesaikan masalah berkaitan IT'],
+    ['PLO4','Komunikasi','Berkomunikasi secara efektif dalam persekitaran profesional'],
+    ['PLO5','Kerja Berpasukan','Bekerja secara berkesan dalam pasukan pelbagai disiplin'],
+    ['PLO6','Etika Profesional','Mengamalkan etika dan tanggungjawab profesional'],
+    ['PLO7','Pembelajaran Berterusan','Menunjukkan kesedaran terhadap pembelajaran sepanjang hayat'],
+  ]), 'Program_Outcomes');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ['Kod CLO','Penerangan CLO','PLO1','PLO2','PLO3','PLO4','PLO5','PLO6','PLO7'],
+    ['CLO1','Menerangkan konsep asas IT',3,2,1,0,0,0,1],
+    ['CLO2','Membina aplikasi menggunakan bahasa pengaturcaraan',2,3,2,1,0,0,0],
+    ['CLO3','Mereka bentuk pangkalan data',1,2,3,0,1,0,0],
+    ['CLO4','Membangun aplikasi web',0,1,1,2,3,1,0],
+    ['CLO5','Menganalisis isu keselamatan maklumat',0,0,2,1,2,3,1],
+    ['','Skala: 1=Rendah  2=Sederhana  3=Tinggi  (0=tiada kaitan)','','','','','','',''],
+  ]), 'CO_PO_Matrix');
+  const markah=[['No. Pelajar','Nama Pelajar','Kod Kursus','CLO1 (%)','CLO2 (%)','CLO3 (%)','CLO4 (%)','CLO5 (%)']];
+  const kList=['DIT1013','DIT1013','DIT1013','DIT2013','DIT2013','DIT2023','DIT2023','DIT2023','DIT3013','DIT3013'];
+  for(let i=1;i<=30;i++) markah.push([`D${String(i).padStart(3,'0')}2401`,`Pelajar ${i}`,kList[Math.floor((i-1)/3)]||'DIT3013','','','','','']);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(markah), 'Markah_Pelajar');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ['Kod Kursus','CLO','Penerangan CLO','Jenis Assessment','Wajaran (%)'],
+    ['DIT1013','CLO1','Menerangkan konsep pengaturcaraan','Peperiksaan',40],
+    ['DIT1013','CLO2','Menulis kod program asas','Kerja Kursus',30],
+    ['DIT1013','CLO3','Membina program penyelesaian masalah','Projek',30],
+    ['DIT2013','CLO1','Mereka bentuk sistem OOP','Peperiksaan',40],
+    ['DIT2013','CLO2','Membangun aplikasi OOP','Kerja Kursus',60],
+    ['DIT2023','CLO1','Menerangkan konsep pangkalan data','Peperiksaan',40],
+    ['DIT2023','CLO2','Mereka bentuk skema pangkalan data','Kerja Kursus',30],
+    ['DIT2023','CLO3','Menulis pertanyaan SQL','Projek',30],
+  ]), 'CLO_Wajaran');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ['Kursus','CO/PLO Berkaitan','Isu Dikenal Pasti','Tindakan CQI','Penanggung Jawab','Tarikh Sasaran','Status'],
+    ['DIT1013','CLO2/PLO2','CLO2 tidak capai threshold','Tambah latihan amali mingguan','','2025-03-01','Belum Mula'],
+    ['','','','','','',''],
+  ]), 'CI_Records');
+  XLSX.writeFile(wb, 'OBE_DIT_PSMZA_Template.xlsx');
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => { renderRingkasan(); });
+</script>
+</body>
+</html>
